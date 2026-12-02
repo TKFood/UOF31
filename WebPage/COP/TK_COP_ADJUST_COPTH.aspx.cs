@@ -328,52 +328,47 @@ public partial class CDS_WebPage_COP_TK_COP_ADJUST_COPTH : Ede.Uof.Utility.Page.
 
 
             cmdTxt = @"
-                        INSERT INTO [TK].[dbo].[Z_TK_COP_ADJUST_COPTH]
-                        (
-                        [TH001]
-                        ,[TH002]
-                        ,[TH003]
-                        ,[OLD_TH035]
-                        ,[OLD_TH036]
-                        ,[OLD_TH037]
-                        ,[OLD_TH038]
-                        ,[NEW_TH035]
-                        ,[NEW_TH036]
-                        ,[NEW_TH037]
-                        ,[NEW_TH038]
-                        )
-                        SELECT 
-                        TH001
-                        ,TH002
-                        ,TH003
-                        ,TH035 AS OLD_TH035
-                        ,TH036 AS OLD_TH036
-                        ,TH037 AS OLD_TH037
-                        ,TH038 AS OLD_TH038
-                        ,TH035+@MODIFYMONEYS AS NEW_TH035
-                        ,TH036+@MODIFYTAXMONEYS AS NEW_TH036
-                        ,TH037+@MODIFYMONEYS AS NEW_TH037
-                        ,TH038+@MODIFYTAXMONEYS AS NEW_TH038
-                        FROM [TK].dbo.COPTH
-                        WHERE TH001=@TH001 AND TH002=@TH002 AND TH003=@TH003
+                        BEGIN TRAN
 
+                        INSERT INTO [TK].[dbo].[Z_TK_COP_ADJUST_COPTH]
+                        ([TH001],[TH002],[TH003]
+                        ,[OLD_TH035],[OLD_TH036],[OLD_TH037],[OLD_TH038]
+                        ,[NEW_TH035],[NEW_TH036],[NEW_TH037],[NEW_TH038])
+                        SELECT
+                         TH001, TH002, TH003
+                        ,TH035, TH036, TH037, TH038
+                        ,TH035+@MODIFYMONEYS
+                        ,TH036+@MODIFYTAXMONEYS
+                        ,TH037+@MODIFYMONEYS
+                        ,TH038+@MODIFYTAXMONEYS
+                        FROM [TK].dbo.COPTH
+                        WHERE TH001=@TG001 AND TH002=@TG002 AND TH003=@TH003
 
                         UPDATE [TK].dbo.COPTH
-                        SET 
-                        TH035=TH035+@MODIFYMONEYS
-                        ,TH036=TH036+@MODIFYTAXMONEYS
-                        ,TH037=TH037+@MODIFYMONEYS
-                        ,TH038=TH038+@MODIFYTAXMONEYS
-                        ,TH013=TH013+@MODIFYMONEYS+@MODIFYTAXMONEYS
-                        WHERE TH001=@TG001 AND TH002 =@TG002 AND TH003=@TH003
+                        SET  TH035=TH035+@MODIFYMONEYS
+                            ,TH036=TH036+@MODIFYTAXMONEYS
+                            ,TH037=TH037+@MODIFYMONEYS
+                            ,TH038=TH038+@MODIFYTAXMONEYS
+                        WHERE TH001=@TG001 AND TH002=@TG002 AND TH003=@TH003
 
                         UPDATE [TK].dbo.COPTG
-                        SET 
-                        TG013=TG013+@MODIFYMONEYS
-                        ,TG025=TG025+@MODIFYTAXMONEYS
-                        ,TG045=TG045+@MODIFYMONEYS
-                        ,TG046=TG046+@MODIFYTAXMONEYS
-                        WHERE TG001=@TG001 AND TG002 =@TG002
+                        SET  TG013=TG013+@MODIFYMONEYS
+                            ,TG025=TG025+@MODIFYTAXMONEYS
+                            ,TG045=TG045+@MODIFYMONEYS
+                            ,TG046=TG046+@MODIFYTAXMONEYS
+                        WHERE TG001=@TG001 AND TG002=@TG002
+
+                        -- TH013 依課稅別用「已更新」的 TH035/TH036 重算
+                        UPDATE COPTH
+                        SET TH013 = CASE WHEN COPTG.TG017='1' THEN COPTH.TH035+COPTH.TH036
+                                         ELSE COPTH.TH035 END
+                        FROM [TK].dbo.COPTH COPTH
+                        INNER JOIN [TK].dbo.COPTG COPTG
+                            ON COPTG.TG001=COPTH.TH001 AND COPTG.TG002=COPTH.TH002
+                        WHERE COPTH.TH001=@TG001 AND COPTH.TH002=@TG002 AND COPTH.TH003=@TH003
+
+                        COMMIT TRAN
+
                         ";
 
 
